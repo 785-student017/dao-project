@@ -9,7 +9,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
+import jakarta.servlet.http.HttpSession;
 import la.bean.ItemBean;
 import la.dao.DAOException;
 import la.dao.ItemDAO2;
@@ -58,11 +58,25 @@ public class ItemServlet2 extends HttpServlet {
 			}
 			// searchは検索
 			else if (action.equals("search")) {
-				int price = Integer.parseInt(request.getParameter("price"));
-				List<ItemBean>list = dao.findByPrice(price);
-				// Listをリクエストスコープに入れてJSPへフォーワードする
-				request.setAttribute("items", list);
-				gotoPage(request, response, "/showItem2.jsp");
+			    String name = request.getParameter("name");
+			    String minPrice = request.getParameter("minPrice");
+			    String maxPrice = request.getParameter("maxPrice");
+
+			    HttpSession session = request.getSession();
+
+			    session.setAttribute("name", name);
+			    session.setAttribute("minPrice", minPrice);
+			    session.setAttribute("maxPrice", maxPrice);
+
+			    List<ItemBean> list = dao.findByCondition(name, minPrice, maxPrice);
+
+			    request.setAttribute("items", list);
+
+			    request.setAttribute("name", name);
+			    request.setAttribute("minPrice", minPrice);
+			    request.setAttribute("maxPrice", maxPrice);
+
+			    gotoPage(request, response, "/showItem2.jsp");
 			}
 			// deleteは削除
 			else if (action.equals("delete")) {
