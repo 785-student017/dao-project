@@ -33,7 +33,7 @@ public class ItemServlet2 extends HttpServlet {
 				gotoPage(request, response, "/showItem2.jsp");
 			} 
 			// addは追加
-			else if (action.equals("add")) {
+			else if ("add".equals(action)) {
 				String name = request.getParameter("name");
 				int price = Integer.parseInt(request.getParameter("price"));
 				dao.addItem(name, price);
@@ -44,17 +44,34 @@ public class ItemServlet2 extends HttpServlet {
 				gotoPage(request, response, "/showItem2.jsp");
 			}
 			// sortはソート
-			else if (action.equals("sort")) {
-				String key = request.getParameter("key");
-				List<ItemBean> list;
-				if(key.equals("price_asc")) {
-					list = dao.sortPrice(true);
-				} else {
-					list = dao.sortPrice(false);
-				}
-				// Listをリクエストスコープに入れてJSPへフォーワードする
-				request.setAttribute("items", list);
-				gotoPage(request, response, "/showItem2.jsp");
+			else if(action.equals("sort")) {
+
+			    HttpSession session = request.getSession();
+
+			    String name =
+			        (String)session.getAttribute("name");
+
+			    String minPrice =
+			        (String)session.getAttribute("minPrice");
+
+			    String maxPrice =
+			        (String)session.getAttribute("maxPrice");
+
+			    String key = request.getParameter("key");
+
+			    List<ItemBean> list;
+
+			    if(key.equals("price_asc")) {
+			        list = dao.findByConditionSort(
+			                name,minPrice,maxPrice,true);
+			    } else {
+			        list = dao.findByConditionSort(
+			                name,minPrice,maxPrice,false);
+			    }
+
+			    request.setAttribute("items", list);
+
+			    gotoPage(request,response,"/showItem2.jsp");
 			}
 			// searchは検索
 			else if (action.equals("search")) {
@@ -78,6 +95,26 @@ public class ItemServlet2 extends HttpServlet {
 
 			    gotoPage(request, response, "/showItem2.jsp");
 			}
+			
+			else if (action.equals("update")) {
+
+			    String codeStr = request.getParameter("code");
+			    String priceStr = request.getParameter("price");
+
+
+			    int code = Integer.parseInt(codeStr);
+			    int price = Integer.parseInt(priceStr);
+
+	
+
+			    List<ItemBean> list = dao.findAll();
+
+			    request.setAttribute("items", list);
+
+			    gotoPage(request, response, "/showItem2.jsp");
+			}
+			
+			
 			// deleteは削除
 			else if (action.equals("delete")) {
 				int code = Integer.parseInt(request.getParameter("code"));
@@ -91,6 +128,9 @@ public class ItemServlet2 extends HttpServlet {
 				request.setAttribute("message", "正しく操作してください。");
 				gotoPage(request, response, "/errInternal.jsp");
 			}
+			
+				
+			
 		} catch (DAOException e) {
 			e.printStackTrace();
 			request.setAttribute("message", "内部エラーが発生しました。");
