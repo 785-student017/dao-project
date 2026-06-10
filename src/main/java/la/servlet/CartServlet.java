@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-
 import la.bean.CartBean;
 import la.bean.ItemBean;
 import la.dao.DAOException;
@@ -36,7 +35,7 @@ public class CartServlet extends HttpServlet {
                     cart = new CartBean();
                     session.setAttribute("cart", cart);
                 }
-                // 商品コードの商品を取得する
+                // 商品コードの商品を取得する。
                 ItemDAO dao = new ItemDAO();
                 ItemBean bean = dao.findByPrimaryKey(code);
                 // カートに追加する
