@@ -11,108 +11,121 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import la.bean.CategoryBean;
 import la.bean.ItemBean;
-import la.dao.DAOException;
 import la.dao.ItemDAO;
 
 @WebServlet("/ShowItemServlet")
 public class ShowItemServlet extends HttpServlet {
 
-    protected void doGet(HttpServletRequest request,
-            HttpServletResponse response) throws ServletException, IOException {
+	@Override
+	public void init() throws ServletException {
+		try {
+			ItemDAO dao = new ItemDAO();
+			List<CategoryBean> list = dao.findAllCategory();
+			getServletContext().setAttribute("categories", list);
+		} catch (Exception e) {
+			e.printStackTrace();
+			throw new ServletException("カテゴリ初期化失敗");
+		}
+	}
 
-        try {
+	protected void doGet(HttpServletRequest request,
+			HttpServletResponse response)
+			throws ServletException, IOException {
 
-            String action = request.getParameter("action");
+		try {
 
-            if (action == null || action.length() == 0 || action.equals("top")) {
+			String action = request.getParameter("action");
 
-                gotoPage(request, response, "/top.jsp");
+			int page = 1;
+			String pageStr = request.getParameter("page");
+			if (pageStr != null && !pageStr.trim().isEmpty()) {
+				page = Integer.parseInt(pageStr.trim());
+			}
 
-            } else if (action.equals("list")) {
+			int limit = 10;
+			int offset = (page - 1) * limit;
 
-                int categoryCode = Integer.parseInt(request.getParameter("code"));
+			if (action == null || action.equals("") || action.equals("top")) {
 
-                ItemDAO dao = new ItemDAO();
+				forward(request, response, "/top.jsp");
 
-                List<ItemBean> list = dao.findByCategory(categoryCode);
-                int count = dao.countByCategory(categoryCode);
+			} else if (action.equals("list")) {
 
-                int maxPage = (int)Math.ceil((double)count / 10);
+				int categoryCode = 1;
+				String codeStr = request.getParameter("code");
 
-                request.setAttribute("items", list);
-                request.setAttribute("count", count);
-                request.setAttribute("page", page);
-                request.setAttribute("maxPage", maxPage);
+				if (codeStr != null && !codeStr.trim().isEmpty()) {
+					categoryCode = Integer.parseInt(codeStr.trim());
+				}
 
-                gotoPage(request, response, "/list.jsp");
+				ItemDAO dao = new ItemDAO();
 
-                int limit = 10;
-                int offset = (page - 1) * limit;
+				List<ItemBean> list = dao.findByCategoryPaging(categoryCode, limit, offset);
 
-            } else if (action.equals("detail")) {
+				int count = dao.countByCategory(categoryCode);
+				int maxPage = (int) Math.ceil((double) count / limit);
 
-                int code = Integer.parseInt(request.getParameter("code"));
+				request.setAttribute("items", list);
+				request.setAttribute("count", count);
+				request.setAttribute("page", page);
+				request.setAttribute("maxPage", maxPage);
+				request.setAttribute("code", categoryCode);
+				request.setAttribute("action", action);
 
-                ItemDAO dao = new ItemDAO();
-                ItemBean item = dao.findByPrimaryKey(code);
+				forward(request, response, "/list.jsp");
 
-                request.setAttribute("item", item);
+			} else if (action.equals("detail")) {
 
-                gotoPage(request, response, "/item.jsp");
+				int code = Integer.parseInt(request.getParameter("code"));
 
-            } else if (action.equals("search")) {
+				ItemDAO dao = new ItemDAO();
+				ItemBean item = dao.findByPrimaryKey(code);
 
-            	String keyword = request.getParameter("keyword");
-            	if (keyword == null) keyword = "";
-            	
-                ItemDAO dao = new ItemDAO();
-                List<ItemBean> list = dao.findByKeyword(keyword);
-                int count = dao.countByName(keyword);
-                int maxPage = (int)Math.ceil((double)count / 10);
+				request.setAttribute("item", item);
 
+				forward(request, response, "/item.jsp");
 
-                request.setAttribute("items", list);
-                request.setAttribute("count", count);
-                request.setAttribute("page", page);
-                request.setAttribute("maxPage", maxPage);
+			} else if (action.equals("search")) {
 
+				String keyword = request.getParameter("keyword");
+				if (keyword == null)
+					keyword = "";
 
-                gotoPage(request, response, "/list.jsp");
+				ItemDAO dao = new ItemDAO();
 
-            } else {
+				List<ItemBean> list = dao.findByKeywordPaging(keyword, limit, offset);
 
-                request.setAttribute("message", "正しく操作してください。");
-                gotoPage(request, response, "/errInternal.jsp");
-            }
+				int count = dao.countByName(keyword);
+				int maxPage = (int) Math.ceil((double) count / limit);
 
-        } catch (DAOException e) {
-            e.printStackTrace();
-            request.setAttribute("message", "内部エラーが発生しました。");
-            gotoPage(request, response, "/errInternal.jsp");
-        }
-    }
+				request.setAttribute("items", list);
+				request.setAttribute("count", count);
+				request.setAttribute("page", page);
+				request.setAttribute("maxPage", maxPage);
+				request.setAttribute("keyword", keyword);
+				request.setAttribute("action", action);
 
-    private void gotoPage(HttpServletRequest request,
-            HttpServletResponse response, String page)
-            throws ServletException, IOException {
+				forward(request, response, "/list.jsp");
 
-        RequestDispatcher rd = request.getRequestDispatcher(page);
-        rd.forward(request, response);
-    }
+			} else {
 
-    public void init() throws ServletException {
-        try {
-            ItemDAO dao = new ItemDAO();
-            List<CategoryBean> list = dao.findAllCategory();
-            getServletContext().setAttribute("categories", list);
-        } catch (DAOException e) {
-            e.printStackTrace();
-            throw new ServletException();
-        }
-    }
+				request.setAttribute("message", "不正な操作です");
+				forward(request, response, "/errInternal.jsp");
+			}
 
-    protected void doPost(HttpServletRequest request,
-            HttpServletResponse response) throws ServletException, IOException {
-        doGet(request, response);
-    }
+		} catch (Exception e) {
+			e.printStackTrace();
+			request.setAttribute("message", "内部エラー");
+			forward(request, response, "/errInternal.jsp");
+		}
+	}
+
+	private void forward(HttpServletRequest request,
+			HttpServletResponse response,
+			String page)
+			throws ServletException, IOException {
+
+		RequestDispatcher rd = request.getRequestDispatcher(page);
+		rd.forward(request, response);
+	}
 }
